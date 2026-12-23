@@ -138,12 +138,50 @@ document.addEventListener('DOMContentLoaded', function() {
   initSearch();
   initScrollAnimations();
   
-  // Mobile menu
+  // Match the shared mobile navigation behavior.
   $(".navbar-burger").click(() => {
     $(".navbar-links").toggleClass("navbar-active");
     $(".navbar-burger").toggleClass("navbar-burger-active");
+
+    $(".navbar-links li").each((i, el) => {
+      if (el.style.animation) {
+        el.style.animation = "";
+      } else {
+        el.style.animation = `navbar-link-fade 0.5s ease forwards 0.2s`;
+      }
+    });
   });
-  
+
+  // Mobile dropdown functionality
+  $(".dropdown > a").click(function(e) {
+    // Only prevent default and toggle on mobile
+    if ($(window).width() <= 768) {
+      e.preventDefault();
+      
+      // Close other dropdowns
+      $(".dropdown").not($(this).parent()).removeClass("active");
+      
+      // Toggle current dropdown
+      $(this).parent().toggleClass("active");
+    }
+  });
+
+  // Close dropdowns when clicking outside
+  $(document).click(function(e) {
+    if ($(window).width() <= 768) {
+      if (!$(e.target).closest('.dropdown').length) {
+        $(".dropdown").removeClass("active");
+      }
+    }
+  });
+
+  // Handle window resize
+  $(window).resize(function() {
+    if ($(window).width() > 768) {
+      $(".dropdown").removeClass("active");
+    }
+  });
+
   // Smooth scrolling
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function (e) {
