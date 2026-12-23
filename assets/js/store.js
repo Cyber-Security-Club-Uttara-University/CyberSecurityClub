@@ -1,5 +1,5 @@
 // Store functionality
-let cartCount = 0;
+
 
 function addToCart(productName, price, imageUrl = null) {
   // Get existing cart items from localStorage
@@ -36,7 +36,6 @@ function addToCart(productName, price, imageUrl = null) {
   // Save updated cart to localStorage
   localStorage.setItem('cartItems', JSON.stringify(cartItems));
   
-  cartCount++;
   updateCartDisplay();
   
   // Create notification
@@ -64,7 +63,8 @@ function addToCart(productName, price, imageUrl = null) {
 
 function initSearch() {
   const searchInput = document.getElementById('searchInput');
-  const filterButtons = document.querySelectorAll('.filter-btn');
+  if (!searchInput) return;
+  const filterButtons = document.querySelectorAll('.category-btn');
   const productCards = document.querySelectorAll('.product-card');
 
   // Search functionality
@@ -86,21 +86,21 @@ function initSearch() {
   });
 
   function getActiveFilter() {
-    const activeButton = document.querySelector('.filter-btn.active');
+    const activeButton = document.querySelector('.category-btn.active');
     return activeButton ? activeButton.dataset.filter : 'all';
   }
 
   function filterProducts(searchTerm, category) {
     productCards.forEach(card => {
       const title = card.querySelector('.product-title').textContent.toLowerCase();
-      const description = card.querySelector('.product-description').textContent.toLowerCase();
+      const description = card.querySelector('.product-description')?.textContent.toLowerCase() || '';
       const cardCategory = card.dataset.category || 'merchandise';
       
       const matchesSearch = title.includes(searchTerm) || description.includes(searchTerm);
       const matchesCategory = category === 'all' || cardCategory === category;
       
       if (matchesSearch && matchesCategory) {
-        card.style.display = 'block';
+        card.style.display = '';
         setTimeout(() => card.classList.add('visible'), 50);
       } else {
         card.style.display = 'none';
@@ -112,8 +112,11 @@ function initSearch() {
 
 // Update cart display
 function updateCartDisplay() {
-  document.getElementById('cartCount').textContent = cartCount;
+  const badge = document.getElementById('cartCount');
+  if (badge) badge.textContent = getCartItems().reduce((sum, item) => sum + item.quantity, 0);
 }
+
+window.addEventListener('pageshow', updateCartDisplay);
 
 // Fade in animation
 function initScrollAnimations() {
@@ -135,17 +138,55 @@ document.addEventListener('DOMContentLoaded', function() {
   initSearch();
   initScrollAnimations();
   
-  // Mobile menu
+  // Match the shared mobile navigation behavior.
   $(".navbar-burger").click(() => {
     $(".navbar-links").toggleClass("navbar-active");
     $(".navbar-burger").toggleClass("navbar-burger-active");
+
+    $(".navbar-links li").each((i, el) => {
+      if (el.style.animation) {
+        el.style.animation = "";
+      } else {
+        el.style.animation = `navbar-link-fade 0.5s ease forwards 0.2s`;
+      }
+    });
   });
-  
+
+  // Mobile dropdown functionality
+  $(".dropdown > a").click(function(e) {
+    // Only prevent default and toggle on mobile
+    if ($(window).width() <= 768) {
+      e.preventDefault();
+      
+      // Close other dropdowns
+      $(".dropdown").not($(this).parent()).removeClass("active");
+      
+      // Toggle current dropdown
+      $(this).parent().toggleClass("active");
+    }
+  });
+
+  // Close dropdowns when clicking outside
+  $(document).click(function(e) {
+    if ($(window).width() <= 768) {
+      if (!$(e.target).closest('.dropdown').length) {
+        $(".dropdown").removeClass("active");
+      }
+    }
+  });
+
+  // Handle window resize
+  $(window).resize(function() {
+    if ($(window).width() > 768) {
+      $(".dropdown").removeClass("active");
+    }
+  });
+
   // Smooth scrolling
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function (e) {
       e.preventDefault();
-      const target = document.querySelector(this.getAttribute('href'));
+      const target = document.getElementById(this.hash.slice(1));
       if (target) {
         target.scrollIntoView({ behavior: 'smooth' });
       }
@@ -259,9 +300,6 @@ function proceedToCheckout() {
 
 // Initialize cart page
 document.addEventListener('DOMContentLoaded', function() {
-  // Initialize scroll animations
-  initScrollAnimations();
-  
   // Only run cart functions if we're on the cart page
   if (document.getElementById('cartItems')) {
     console.log('Cart page detected, initializing cart...');
